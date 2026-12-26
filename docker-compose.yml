@@ -1,0 +1,53 @@
+services:
+  keyward:
+    image: agent-infra-keyward:latest
+    container_name: agent-infra-keyward
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BIND_HOST: "0.0.0.0"
+      PORT: "8791"
+      DB_PATH: "/data/keyward.db"
+      KEYWARD_BACKENDS: >-
+        [{"name":"claimd","url":"http://192.0.2.10:8789/mcp","token_file":"/run/secrets/claimd_token"},{"name":"atlas","url":"http://192.0.2.10:8790/mcp","token_file":"/run/secrets/atlas_token"},{"name":"signalhub","url":"http://192.0.2.10:8792/mcp","token_file":"/run/secrets/signalhub_token"},{"name":"blackbox","url":"http://192.0.2.10:8793/mcp","token_file":"/run/secrets/blackbox_token"}]
+    ports:
+      # LAN-only: bind exclusively to the server LAN address, never 0.0.0.0.
+      - "192.0.2.10:${PORT:-8791}:8791"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    cpus: 1.0
+    volumes:
+      - keyward-data:/data
+      # Backend bearer tokens (reads /run/secrets/<backend>_token). Contains secrets.
+      - /home/deploy/docker/agent-infra-tokens:/run/secrets:ro
+    networks:
+      - keyward-net
+    healthcheck:
+      test: ["CMD", "keyward", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  keyward-data:
+    name: agent-infra-keyward-data
+
+networks:
+  # Own bridge network. Not proxy-net, not shared with any other stack.
+  keyward-net:
+    name: agent-infra-keyward-net
+    driver: bridge

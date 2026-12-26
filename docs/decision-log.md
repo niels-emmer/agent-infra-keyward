@@ -1,0 +1,18 @@
+# Decision log — keyward
+
+## 2026-12-26 — initial design
+
+- **Scope:** fronts the four sibling suite MCP servers only (claimd, atlas, signalhub, blackbox); existing LAN MCPs stay direct (v1). Backends are URL + token_file config; missing token file → skipped, fail-closed on call.
+- **Aggregation model:** one MCP endpoint; tools named `<backend>__<tool>`; meta tools `help`, `keyward_whoami`, `keyward_backends`. Tests call the real `McpClient` against mock axum MCP backends. Rejected: per-backend separate endpoints (more config for agents); token-issuer-only model (would require all services to validate Keyward tokens).
+- **Principals:** service token (`MCP_TOKEN`) → `default` with `*`; personal principals via CLI `principal add` → `kw_` + 32 random bytes base64url, stored SHA-256 hash only, shown once; `revoke` blocks auth. Capabilities `*` / `<backend>:*` / `<backend>:<tool>`; **per-tool filtering in `tools/list`** and re-check in `dispatch`; denied calls audited.
+- **Token storage for backends:** a dedicated host dir `/home/deploy/docker/agent-infra-tokens` (0755; files 0644 so container uid 10001 can read the `:ro` mount; host home is 0750 deploy) mounted `:ro` at `/run/secrets`; files `<backend>_token`. Rejected: mounting sibling `.env` (parse complexity, more exposure); baking tokens into Keyward env (leak surface).
+- **Audit:** `audit` table (principal, backend, tool, ok, latency_ms, error); meta tools not audited; REST `/v1/audit` + CLI `audit list`.
+- **Tools cache:** 60 s per backend in memory; failed fetches not cached. `McpClient` runs initialize + tools/call per request (stateless servers).
+- **CLI:** nested subcommands `principal add|list|revoke`, `audit list`, `backends list` (clap kebab-case fix: first version exposed `principal-add`; rewritten to nested subcommands).
+- **Kit:** `agent-infra-kit` `kit-v0.1.2` with feature `client` (reqwest MCP HTTP client).
+- **Container:** rust 1.91 → debian-bookworm-slim, uid 10001, read_only rootfs, tmpfs /tmp, cap_drop ALL, no-new-privileges, LAN-only port, own bridge.
+- **Validation:** backend names `[a-z0-9_-]{1,32}`, no `__`, unique; URLs http(s); token_file non-empty; `default` name reserved; caps validated.
+
+## 2026-12-26 — security audit (2026-12-26)
+
+@security-auditor: **PASSED** — no blocking findings. Verified auth coverage, constant-time service-token compare, SHA-256 principal token hashing, per-tool capability enforcement in list+call, no `__` parsing bypass, revoked-principal handling, cache safety, no token leakage, config-only SSRF, parameterised SQL, body cap, container hardening, CI permissions. Advisories (non-blocking): tag-pinned CI actions / unpinned cargo-audit install; `/v1/backends` exposes URLs+token availability to any authenticated principal; `last_used_at` write per auth; no rate limit (AR-2); token files 0644 (AR-3). Doc drift fixed (README 0644; threat-model AR-3 wording).
