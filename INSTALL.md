@@ -56,3 +56,12 @@ its capabilities are **not listed** and calls are denied (audited).
 - Tool names: `help`, `keyward_whoami`, `keyward_backends`, plus `<backend>__<tool>`.
 - keyward injects the upstream token — never ask for or handle backend tokens.
 - Every proxied call is audited (`/v1/audit`).
+
+## Offboarding (removing the service)
+
+1. **OpenCode:** remove `mcp.servers.keyward` from `~/.config/opencode/opencode.json`; delete the `KEYWARD_MCP_TOKEN` line from `~/.config/opencode/agent-infra.env`; restart the OpenCode service. Every `kw_…` principal token stops working with the service.
+2. **NanoClaw:** `ncl groups config remove-mcp-server --id <group-id> --name keyward`; delete `keyward.token` from the group folder; sync `container.json`; restart the group.
+3. **Keyward itself:** the service is being removed, so there is no entry to unregister.
+4. **Atlas:** unregister the service (`DELETE /v1/services/{id}`).
+5. **Host:** `cd /home/deploy/docker/agent-infra-keyward && docker compose down`; delete the deploy dir; `docker volume rm agent-infra-keyward-data` (principal hashes + audit log); `docker rmi agent-infra-keyward:latest`. The backend token directory `/home/deploy/docker/agent-infra-tokens/` is keyward-only and can be deleted; the backend `.env` files still hold their own `MCP_TOKEN`s.
+6. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-keyward` entry from the environment snapshot. The other suite services stay directly reachable on their own ports.
