@@ -12,8 +12,8 @@ services:
       KEYWARD_BACKENDS: >-
         [{"name":"claimd","url":"http://192.0.2.10:8789/mcp","token_file":"/run/secrets/claimd_token"},{"name":"atlas","url":"http://192.0.2.10:8790/mcp","token_file":"/run/secrets/atlas_token"},{"name":"signalhub","url":"http://192.0.2.10:8792/mcp","token_file":"/run/secrets/signalhub_token"},{"name":"blackbox","url":"http://192.0.2.10:8793/mcp","token_file":"/run/secrets/blackbox_token"}]
     ports:
-      # LAN-only: bind exclusively to the server LAN address, never 0.0.0.0.
-      - "192.0.2.10:${PORT:-8791}:8791"
+      # LAN-only: bind exclusively to LAN_IP from .env (your host's LAN address), never 0.0.0.0.
+      - "${LAN_IP:?set LAN_IP in .env}:${PORT:-8791}:8791"
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777

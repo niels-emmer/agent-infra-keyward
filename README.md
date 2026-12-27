@@ -34,7 +34,8 @@ Rust 1.91 · axum 0.8 · rmcp 3.17 · rusqlite (bundled SQLite, WAL) · shared [
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `MCP_TOKEN` / `MCP_TOKEN_FILE` | — (required) | Default-principal (`*`) bearer token; `MCP_TOKEN_FILE` wins; fail-closed. |
-| `PORT` | `8791` | Container listen port; compose maps `${PORT:-8791}` on the LAN IP. |
+| `LAN_IP` | `192.0.2.10` | Host LAN address the compose port binding publishes on; override in `.env`. |
+| `PORT` | `8791` | Container listen port; compose maps `${PORT:-8791}` on `LAN_IP`. |
 | `BIND_HOST` | `0.0.0.0` | Keep `0.0.0.0` in the container; LAN-only is enforced by compose `ports:`. |
 | `PUBLIC_BASE_URL` | `http://192.0.2.10:8791` | Advertised in `/openapi.json`. |
 | `DB_PATH` | `/data/keyward.db` | SQLite path (volume `agent-infra-keyward-data`). |
