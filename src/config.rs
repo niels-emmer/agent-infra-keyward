@@ -11,7 +11,8 @@ pub const DEFAULT_BACKENDS: &str = r#"[
   {"name":"claimd","url":"http://192.0.2.10:8789/mcp","token_file":"/run/secrets/claimd_token"},
   {"name":"atlas","url":"http://192.0.2.10:8790/mcp","token_file":"/run/secrets/atlas_token"},
   {"name":"signalhub","url":"http://192.0.2.10:8792/mcp","token_file":"/run/secrets/signalhub_token"},
-  {"name":"blackbox","url":"http://192.0.2.10:8793/mcp","token_file":"/run/secrets/blackbox_token"}
+  {"name":"blackbox","url":"http://192.0.2.10:8793/mcp","token_file":"/run/secrets/blackbox_token"},
+  {"name":"browser-qa-mcp","url":"http://192.0.2.10:8794/mcp","token_file":"/run/secrets/browser-qa-mcp_token"}
 ]"#;
 
 #[derive(Debug, Clone)]
@@ -81,5 +82,39 @@ impl Config {
             token,
             backends,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_backends_parse_and_include_browser_qa_mcp() {
+        let backends = parse_backends(DEFAULT_BACKENDS).expect("defaults must parse");
+        let names: Vec<&str> = backends.iter().map(|b| b.name.as_str()).collect();
+        assert_eq!(
+            names,
+            vec!["claimd", "atlas", "signalhub", "blackbox", "browser-qa-mcp"]
+        );
+        let b = backends
+            .iter()
+            .find(|b| b.name == "browser-qa-mcp")
+            .expect("browser-qa-mcp backend present");
+        assert_eq!(b.url, "http://192.0.2.10:8794/mcp");
+        assert_eq!(b.token_file, "/run/secrets/browser-qa-mcp_token");
+    }
+
+    #[test]
+    fn parse_backends_rejects_invalid_names() {
+        for bad in [
+            "UPPER",
+            "has space",
+            "double__name",
+            "waytoolongname-abcdefghijklmnopqrstuvwxyz",
+        ] {
+            let raw = format!(r#"[{{"name":"{bad}","url":"http://x/mcp","token_file":"/t"}}]"#);
+            assert!(parse_backends(&raw).is_err(), "{bad} should be rejected");
+        }
     }
 }

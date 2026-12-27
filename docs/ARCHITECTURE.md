@@ -11,7 +11,7 @@ agent ──bearer (service token | kw_… principal token)──▶ axum app (s
                                                        ├─ capabilities: * | <backend>:* | <backend>:<tool>
                                                        ├─ tools cache (60 s per backend)
                                                        └─ McpClient (kit feature client) ──▶ backend /mcp + Bearer <token_file>
-                                                                                    claimd · atlas · signalhub · blackbox
+                                                                                    claimd · atlas · signalhub · blackbox · browser-qa-mcp
 
 SQLite /data/keyward.db: principals (name, token_hash, capabilities, revoked_at, last_used_at) · audit
 ```

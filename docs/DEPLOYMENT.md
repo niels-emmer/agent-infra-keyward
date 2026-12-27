@@ -27,7 +27,8 @@ Fallback: build `linux/amd64` on the Mac (`docker buildx build --platform linux/
 | `claimd_token` | claimd `MCP_TOKEN` (`/home/deploy/docker/agent-infra-claimd/.env`) |
 | `atlas_token` | atlas `MCP_TOKEN` (`.../agent-infra-atlas/.env`) |
 | `signalhub_token` | added when signalhub is deployed |
-| `blackbox_token` | added when blackbox is deployed |
+| `blackbox_token` | blackbox `MCP_TOKEN` (`.../agent-infra-blackbox/.env`) |
+| `browser-qa-mcp_token` | browser-qa-mcp `MCP_TOKEN` (`.../agent-infra-browser-qa-mcp/.env`) |
 
 Create without echoing values:
 
@@ -35,11 +36,12 @@ Create without echoing values:
 ssh server 'mkdir -p /home/deploy/docker/agent-infra-tokens && chmod 755 /home/deploy/docker/agent-infra-tokens'
 ssh server 'set -a; . /home/deploy/docker/agent-infra-claimd/.env; set +a; umask 077; printf "%s" "$MCP_TOKEN" > /home/deploy/docker/agent-infra-tokens/claimd_token'
 ssh server 'set -a; . /home/deploy/docker/agent-infra-atlas/.env; set +a; umask 077; printf "%s" "$MCP_TOKEN" > /home/deploy/docker/agent-infra-tokens/atlas_token'
+ssh server 'set -a; . /home/deploy/docker/agent-infra-blackbox/.env; set +a; umask 077; printf "%s" "$MCP_TOKEN" > /home/deploy/docker/agent-infra-tokens/blackbox_token'
+ssh server 'set -a; . /home/deploy/docker/agent-infra-browser-qa-mcp/.env; set +a; umask 077; printf "%s" "$MCP_TOKEN" > /home/deploy/docker/agent-infra-tokens/browser-qa-mcp_token'
 ssh server 'chmod 644 /home/deploy/docker/agent-infra-tokens/*_token'
 ```
 
-When signalhub/blackbox are deployed, add their `<name>_token` files; keyward picks them up on
-the next `tools/list` call (60 s cache) — no restart needed.
+Every backend has a `<name>_token` file in the tokens dir (`claimd`, `atlas`, `signalhub`, `blackbox`, `browser-qa-mcp`). Adding or changing a token file is picked up on the next `tools/list` call (60 s cache) — no restart needed.
 
 ## Host `.env`
 
@@ -70,7 +72,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST http://192.0.2.10:8791/mcp -H '
 
 With the default token: `tools/list` shows meta tools + `claimd__*` + `atlas__*`; a proxied call
 (`claimd__list_leases`) returns the claimd result; `/v1/whoami` = default/`*`; `/v1/backends`
-shows claimd/atlas token_available=true (signalhub/blackbox false until deployed). Scoped
+shows all five backends (`claimd`, `atlas`, `signalhub`, `blackbox`, `browser-qa-mcp`) token_available=true; `browser-qa-mcp__*` tools appear in `tools/list`. Scoped
 principal: `docker exec agent-infra-keyward keyward principal add reader --cap 'claimd:*'` → its
 `tools/list` shows only claimd tools; `atlas__list_services` is denied + audited.
 

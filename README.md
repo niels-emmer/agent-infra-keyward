@@ -1,6 +1,6 @@
 # keyward
 
-Capability gateway for the [agent-infra](https://github.com/niels-emmer/agent-infra) suite MCP servers. One front door to the sibling services (claimd, atlas, signalhub, blackbox): **keyward injects the real upstream bearer token server-side**, and each agent principal is scoped to the backends and tools it may use — with an audit log of every proxied call.
+Capability gateway for the [agent-infra](https://github.com/niels-emmer/agent-infra) suite MCP servers. One front door to the sibling services (claimd, atlas, signalhub, blackbox, browser-qa-mcp): **keyward injects the real upstream bearer token server-side**, and each agent principal is scoped to the backends and tools it may use — with an audit log of every proxied call.
 
 One small Rust service. MCP over Streamable HTTP (`POST /mcp`) + HTTP API. LAN-only, bearer-token protected, no UI.
 
@@ -8,7 +8,7 @@ Examples use `192.0.2.10` as a placeholder for your server's LAN address.
 
 ## How it works
 
-- Backends are configured (`KEYWARD_BACKENDS`): `claimd`, `atlas`, `signalhub`, `blackbox`. Each has a URL and a `token_file` mounted read-only.
+- Backends are configured (`KEYWARD_BACKENDS`): `claimd`, `atlas`, `signalhub`, `blackbox`, `browser-qa-mcp`. Each has a URL and a `token_file` mounted read-only. The compose file builds the URLs from `${LAN_IP}` and the backend token dir from `${KEYWARD_TOKENS_DIR:-/home/deploy/docker/agent-infra-tokens}`.
 - Tools from allowed backends are aggregated as **`<backend>__<tool>`** (e.g. `claimd__claim`, `atlas__list_services`).
 - Meta tools: `help`, `keyward_whoami`, `keyward_backends`.
 - Principals: the service token maps to `default` with capability `*`; additional principals are created with the CLI (`keyward principal add reader --cap 'claimd:*'`) and get a `kw_…` token (stored hashed). Capabilities: `*`, `<backend>:*`, `<backend>:<tool>`.
@@ -39,7 +39,7 @@ Rust 1.91 · axum 0.8 · rmcp 3.17 · rusqlite (bundled SQLite, WAL) · shared [
 | `BIND_HOST` | `0.0.0.0` | Keep `0.0.0.0` in the container; LAN-only is enforced by compose `ports:`. |
 | `PUBLIC_BASE_URL` | `http://192.0.2.10:8791` | Advertised in `/openapi.json`. |
 | `DB_PATH` | `/data/keyward.db` | SQLite path (volume `agent-infra-keyward-data`). |
-| `KEYWARD_BACKENDS` | claimd/atlas/signalhub/blackbox URLs | JSON array of `{name,url,token_file}`; `token_file` holds that backend's bearer token. Missing token file → backend skipped/fails closed. |
+| `KEYWARD_BACKENDS` | claimd/atlas/signalhub/blackbox/browser-qa-mcp URLs | JSON array of `{name,url,token_file}`; `token_file` holds that backend's bearer token. Missing token file → backend skipped/fails closed. |
 
 ## Install into your agent
 

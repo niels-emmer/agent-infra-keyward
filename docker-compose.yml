@@ -10,7 +10,7 @@ services:
       PORT: "8791"
       DB_PATH: "/data/keyward.db"
       KEYWARD_BACKENDS: >-
-        [{"name":"claimd","url":"http://192.0.2.10:8789/mcp","token_file":"/run/secrets/claimd_token"},{"name":"atlas","url":"http://192.0.2.10:8790/mcp","token_file":"/run/secrets/atlas_token"},{"name":"signalhub","url":"http://192.0.2.10:8792/mcp","token_file":"/run/secrets/signalhub_token"},{"name":"blackbox","url":"http://192.0.2.10:8793/mcp","token_file":"/run/secrets/blackbox_token"}]
+        [{"name":"claimd","url":"http://${LAN_IP}:8789/mcp","token_file":"/run/secrets/claimd_token"},{"name":"atlas","url":"http://${LAN_IP}:8790/mcp","token_file":"/run/secrets/atlas_token"},{"name":"signalhub","url":"http://${LAN_IP}:8792/mcp","token_file":"/run/secrets/signalhub_token"},{"name":"blackbox","url":"http://${LAN_IP}:8793/mcp","token_file":"/run/secrets/blackbox_token"},{"name":"browser-qa-mcp","url":"http://${LAN_IP}:8794/mcp","token_file":"/run/secrets/browser-qa-mcp_token"}]
     ports:
       # LAN-only: bind exclusively to LAN_IP from .env (your host's LAN address), never 0.0.0.0.
       - "${LAN_IP:?set LAN_IP in .env}:${PORT:-8791}:8791"
@@ -27,7 +27,7 @@ services:
     volumes:
       - keyward-data:/data
       # Backend bearer tokens (reads /run/secrets/<backend>_token). Contains secrets.
-      - /home/deploy/docker/agent-infra-tokens:/run/secrets:ro
+      - ${KEYWARD_TOKENS_DIR:-/home/deploy/docker/agent-infra-tokens}:/run/secrets:ro
     networks:
       - keyward-net
     healthcheck:

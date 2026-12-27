@@ -31,7 +31,7 @@ CLI (run inside the container: `docker exec agent-infra-keyward keyward …`):
 - **Auth on everything except `GET /healthz`** (including `/openapi.json`). Bearer may be the service token (`default` principal, caps `["*"]`) OR a principal token (`kw_…`, looked up by SHA-256 hash, revoked_at IS NULL). Never log tokens or headers.
 - **Capability matching**: `*` = everything; `<backend>:*` = all tools of a backend; `<backend>:<tool>` = one tool. `list_tools_for` filters **per tool** (a principal with a single-tool cap only sees that tool); `dispatch` re-checks backend+tool before proxying. Denied calls are audited (`ok=false`).
 - **Tool naming**: `<backend>__<tool>`. Backends may not contain `__`; backend tool names containing `__` are skipped by aggregation. Meta tools: `help`, `keyward_whoami`, `keyward_backends`.
-- **Token files**: `/run/secrets/<backend>_token` (host `/home/deploy/docker/agent-infra-tokens`, mounted `:ro`). Missing/unreadable → backend skipped from `tools/list`, call fails with `token unavailable`, audited. NEVER return token values in any response (`keyward_backends` shows only `token_available`).
+- **Token files**: `/run/secrets/<backend>_token` (host `/home/deploy/docker/agent-infra-tokens`, mounted `:ro`; override the host path with `KEYWARD_TOKENS_DIR`). Backends: `claimd`, `atlas`, `signalhub`, `blackbox`, `browser-qa-mcp` (token file `browser-qa-mcp_token`). Missing/unreadable → backend skipped from `tools/list`, call fails with `token unavailable`, audited. NEVER return token values in any response (`keyward_backends` shows only `token_available`).
 - **Proxy client**: `McpClient::initialize()` then `tools/list` / `tools/call` per request (stateless). Tools cache 60 s per backend (only successful fetches cached).
 - **Audit**: every aggregated call (ok or not) writes (principal, backend, tool, ok, latency_ms, error). Meta calls are not audited.
 - `GET /healthz` → `{"status":"ok","version":"<v>","uptime_s":N}`.
@@ -40,7 +40,7 @@ CLI (run inside the container: `docker exec agent-infra-keyward keyward …`):
 
 ## Deploy (summary — full runbook in `docs/DEPLOYMENT.md`)
 
-Server (`ssh server`, 192.0.2.10, user `deploy`, internet available 2026-12-26): rsync repo (no `.env`), `docker build -t agent-infra-keyward:latest .`, `docker compose up -d --no-build`. Host `.env`: `MCP_TOKEN`, `PORT=8791`, `PUBLIC_BASE_URL`. Backend tokens in `/home/deploy/docker/agent-infra-tokens/<name>_token` (0600) — claimd/atlas exist now, add signalhub/blackbox when deployed. LAN-only bind `192.0.2.10:8791:8791`.
+Server (`ssh server`, 192.0.2.10, user `deploy`, internet available 2026-12-26): rsync repo (no `.env`), `docker build -t agent-infra-keyward:latest .`, `docker compose up -d --no-build`. Host `.env`: `MCP_TOKEN`, `PORT=8791`, `PUBLIC_BASE_URL`. Backend tokens in `/home/deploy/docker/agent-infra-tokens/<name>_token` (0644) for claimd, atlas, signalhub, blackbox, browser-qa-mcp. Compose `KEYWARD_BACKENDS` URLs interpolate `${LAN_IP}` and the token dir interpolates `${KEYWARD_TOKENS_DIR}`. LAN-only bind `${LAN_IP}:8791:8791`.
 
 ## Pointers
 

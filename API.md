@@ -60,7 +60,7 @@ fetches `tools/list` (cached 60 s) and exposes `<backend>__<tool>` with the back
 backend with its real bearer token; the result is returned unchanged (structuredContent +
 content). Only tools allowed by the principal's capabilities are listed; calls are re-checked.
 
-Backends configured by default: `claimd` (8789), `atlas` (8790), `signalhub` (8792), `blackbox` (8793).
+Backends configured by default: `claimd` (8789), `atlas` (8790), `signalhub` (8792), `blackbox` (8793), `browser-qa-mcp` (8794).
 
 ## Capabilities
 
