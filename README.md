@@ -4,6 +4,8 @@ Capability gateway for the [agent-infra](https://github.com/niels-emmer/agent-in
 
 One small Rust service. MCP over Streamable HTTP (`POST /mcp`) + HTTP API. LAN-only, bearer-token protected, no UI.
 
+Examples use `192.0.2.10` as a placeholder for your server's LAN address.
+
 ## How it works
 
 - Backends are configured (`KEYWARD_BACKENDS`): `claimd`, `atlas`, `signalhub`, `blackbox`. Each has a URL and a `token_file` mounted read-only.
