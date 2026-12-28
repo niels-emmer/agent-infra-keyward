@@ -18,6 +18,11 @@ pub const HELP: &str = r#"# keyward — capability gateway for agent-infra MCP s
 One front door to the sibling suite MCP servers (claimd, atlas, signalhub, blackbox).
 Keyward injects the real upstream bearer token server-side; agents never hold it.
 
+## When to use
+- WHENEVER a task needs another backend, an API key, or a connector: first call `keyward_whoami` (your principal + capabilities) and `keyward_backends` (allowed backends + token availability).
+- Prefer the proxied tools `<backend>__<tool>` — tokens stay server-side and every call is audited.
+- Capability denied or token missing: report the exact `keyward_backends` entry and ask the operator for a scoped principal; never read token files.
+
 ## Tool naming
 - Meta tools: `help`, `keyward_whoami`, `keyward_backends`.
 - Proxied tools: `<backend>__<tool>` — e.g. `claimd__claim`, `atlas__list_services`.
@@ -98,17 +103,17 @@ impl KeywardServer {
         vec![
             tool(
                 "help",
-                "Return the onboarding and usage guide for keyward.",
+                "Usage guide, including when to use keyward.",
                 schema(json!({}), &[]),
             ),
             tool(
                 "keyward_whoami",
-                "Return the authenticated principal and its capabilities.",
+                "Use first when you need a key, backend, or connector: shows your principal and capabilities.",
                 schema(json!({}), &[]),
             ),
             tool(
                 "keyward_backends",
-                "List configured backends with URL, token availability and whether you may use them.",
+                "Use to see which backends are allowed and have tokens available before calling a proxied tool.",
                 schema(json!({}), &[]),
             ),
         ]
@@ -165,7 +170,7 @@ impl KeywardServer {
         let obj = input.as_object().cloned().unwrap_or_default();
         Some(Tool::new(
             format!("{backend}__{name}"),
-            format!("[{backend}] {desc}"),
+            format!("[{backend}] {desc} Proxied through keyward (token injected server-side)."),
             Arc::new(obj),
         ))
     }
@@ -326,7 +331,7 @@ impl ServerHandler for KeywardServer {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("keyward", env!("CARGO_PKG_VERSION")))
             .with_instructions(
-                "Capability gateway for the agent-infra MCP servers. Call `help` first. Tools are <backend>__<tool> (e.g. claimd__claim); only backends/tools allowed by your principal are listed. Tokens are injected server-side; every call is audited.",
+                "Capability gateway for the agent-infra MCP servers. Call `help` first. Use WHENEVER a task needs another backend, an API key, or a connector: check keyward_whoami and keyward_backends, then call proxied tools named <backend>__<tool>. Tokens are injected server-side and every call is audited. Never read token files.",
             )
     }
 

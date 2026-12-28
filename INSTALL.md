@@ -10,12 +10,21 @@ Install the agent-infra keyward MCP server for me.
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-keyward/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:8791/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $KEYWARD_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.keyward (type remote), then verify
 with initialize + tools/list and call the `help` tool. Tell me what it can do.
+
+Then make the usage rules always-on: copy the block from AGENT-USAGE.md into my
+agent's global instructions. For OpenCode, write it to
+`~/.config/opencode/instructions/agent-infra-keyward.md` and add that path to the
+`instructions` array in `~/.config/opencode/opencode.json`. For other hosts, append
+the delimited block to my global `AGENTS.md` (or `CLAUDE.md` for Claude Code),
+replacing any existing block between the `agent-infra:keyward:start`/`agent-infra:keyward:end`
+markers. Confirm the instruction file is loaded and call `help`.
 ```
 
 ## Manual steps
@@ -36,6 +45,9 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.
 4. Verify (with the bearer token from API.md): `initialize` + `tools/list` should show the
    3 meta tools plus `<backend>__<tool>` entries for each reachable backend (e.g.
    `claimd__claim`, `atlas__list_services`). `GET /healthz` is open; everything else 401 without a token.
+5. Install the usage rules so the agent asks keyward before searching for secrets or asking the user:
+   - **OpenCode:** copy the block from `AGENT-USAGE.md` to `~/.config/opencode/instructions/agent-infra-keyward.md` and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+   - **Other hosts:** append the delimited block (`agent-infra:keyward:start` … `agent-infra:keyward:end`) to your global `AGENTS.md` (or `CLAUDE.md` for Claude Code), replacing any existing block between the markers.
 
 ## Scoped principals
 
@@ -56,6 +68,7 @@ its capabilities are **not listed** and calls are denied (audited).
 - Tool names: `help`, `keyward_whoami`, `keyward_backends`, plus `<backend>__<tool>`.
 - keyward injects the upstream token — never ask for or handle backend tokens.
 - Every proxied call is audited (`/v1/audit`).
+- Usage contract: `AGENT-USAGE.md` (mirrored in MCP `instructions` and tool descriptions).
 
 ## Offboarding (removing the service)
 
@@ -64,4 +77,5 @@ its capabilities are **not listed** and calls are denied (audited).
 3. **Keyward itself:** the service is being removed, so there is no entry to unregister.
 4. **Atlas:** unregister the service (`DELETE /v1/services/{id}`).
 5. **Host:** `cd /home/deploy/docker/agent-infra-keyward && docker compose down`; delete the deploy dir; `docker volume rm agent-infra-keyward-data` (principal hashes + audit log); `docker rmi agent-infra-keyward:latest`. The backend token directory `/home/deploy/docker/agent-infra-tokens/` is keyward-only and can be deleted; the backend `.env` files still hold their own `MCP_TOKEN`s.
-6. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-keyward` entry from the environment snapshot. The other suite services stay directly reachable on their own ports.
+6. **Usage rules:** delete `~/.config/opencode/instructions/agent-infra-keyward.md` and its path from the `instructions` array in `~/.config/opencode/opencode.json`, or delete the `agent-infra:keyward:start` … `agent-infra:keyward:end` block from your global `AGENTS.md` / `CLAUDE.md`.
+7. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-keyward` entry from the environment snapshot. The other suite services stay directly reachable on their own ports.

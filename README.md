@@ -14,6 +14,8 @@ Examples use `192.0.2.10` as a placeholder for your server's LAN address.
 - Principals: the service token maps to `default` with capability `*`; additional principals are created with the CLI (`keyward principal add reader --cap 'claimd:*'`) and get a `kw_…` token (stored hashed). Capabilities: `*`, `<backend>:*`, `<backend>:<tool>`.
 - Every proxied call is recorded in the audit log (principal, backend, tool, ok, latency_ms, error).
 
+**When to use:** whenever a task needs another backend, an API key, or a connector — call `keyward_whoami` and `keyward_backends` first, then the proxied `<backend>__<tool>`; never read token files. The always-on contract is [AGENT-USAGE.md](AGENT-USAGE.md) (mirrored in the MCP `instructions` and tool descriptions).
+
 ## HTTP endpoints
 
 | Method & path | Auth | Purpose |
@@ -70,7 +72,7 @@ docker exec agent-infra-keyward keyward backends list
 
 ## Testing
 
-`cargo test` — 8 tests: store (4: principals, validation, revoke, audit), dispatch (3 against mock MCP backends via axum: aggregation + token injection, capability scoping/denial/revocation, unknown/missing-token), capability matching (1). CI: fmt, clippy `-D warnings`, tests, release build, `cargo audit` (one allowed unmaintained warning: `chrono`, transitive via `rmcp`).
+`cargo test` — 10 tests: store (4: principals, validation, revoke, audit), dispatch (5 against mock MCP backends via axum: aggregation + token injection, capability scoping/denial/revocation, unknown/missing-token, usage-contract trigger phrases, proxied-tool description), capability matching (1). CI: fmt, clippy `-D warnings`, tests, release build, `cargo audit` (one allowed unmaintained warning: `chrono`, transitive via `rmcp`).
 
 ## Deploy
 

@@ -25,6 +25,7 @@ CLI (run inside the container: `docker exec agent-infra-keyward keyward …`):
 - `src/app.rs` — `AppState::authenticate` (service token → `default` principal with `*`; else principal-token hash lookup), router: `/healthz` (open), `/openapi.json`, `/`, `/mcp`, `/v1/whoami`, `/v1/backends`, `/v1/audit`.
 - `src/main.rs` — clap CLI (nested `principal|audit|backends` subcommands) + `serve`.
 - Tests: `tests/store.rs` (principals/audit), `tests/dispatch.rs` (mock MCP backends via axum; token injection asserted; capability denial; missing token), unit test for capability matching.
+- `AGENT-USAGE.md` — the agent usage contract (when to use keyward, flow, rules), wrapped in `agent-infra:keyward:start`/`end` markers so it can be copied into any agent's global instructions.
 
 ## Invariants / traps
 
@@ -36,6 +37,7 @@ CLI (run inside the container: `docker exec agent-infra-keyward keyward …`):
 - **Audit**: every aggregated call (ok or not) writes (principal, backend, tool, ok, latency_ms, error). Meta calls are not audited.
 - `GET /healthz` → `{"status":"ok","version":"<v>","uptime_s":N}`.
 - Start scripts/README/API.md must stay true; update them in the same change that alters a tool, arg or endpoint.
+- **Agent usage contract stays in sync:** the MCP server `instructions` (`src/server.rs` `with_instructions`), the `HELP` text, the tool descriptions (`meta_tool_defs`) and `AGENT-USAGE.md` must carry the same when-to-use triggers; change them together.
 - Closed (v1) to the existing LAN MCPs (hamcp, mcp-todolist, …): only the suite backends.
 
 ## Deploy (summary — full runbook in `docs/DEPLOYMENT.md`)
@@ -44,6 +46,6 @@ Server (`ssh server`, 192.0.2.10, user `deploy`, internet available 2026-12-26):
 
 ## Pointers
 
-- API contract: `API.md` · Install prompt: `INSTALL.md` · Decisions: `docs/decision-log.md`
+- API contract: `API.md` · Install prompt: `INSTALL.md` · Agent usage: `AGENT-USAGE.md` · Decisions: `docs/decision-log.md`
 - Threat model: `docs/threat-models/keyward.md`
 - Suite conventions: https://github.com/niels-emmer/agent-infra/blob/main/docs/CONVENTIONS.md

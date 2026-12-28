@@ -5,9 +5,10 @@ use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::routing::post;
 use axum::{Json, Router};
-use keyward::server::{BackendConfig, KeywardServer};
+use keyward::server::{BackendConfig, KeywardServer, HELP};
 use keyward::store::Store;
 use rmcp::model::CallToolResult;
+use rmcp::ServerHandler;
 use serde_json::{json, Map, Value};
 use std::sync::{Arc, Mutex};
 
@@ -121,6 +122,64 @@ fn structured(result: CallToolResult) -> Value {
 
 fn names(tools: &[rmcp::model::Tool]) -> Vec<String> {
     tools.iter().map(|t| t.name.to_string()).collect()
+}
+
+#[test]
+fn usage_contract_triggers_are_present() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = Db::open(dir.path().join("keyward.db")).unwrap();
+    let store = Arc::new(Store::new(db).unwrap());
+    let server = KeywardServer::new(store, Arc::new(Vec::new()));
+    let instructions = server
+        .get_info()
+        .instructions
+        .expect("server instructions set");
+    for phrase in [
+        "WHENEVER a task needs another backend, an API key, or a connector",
+        "keyward_whoami",
+        "keyward_backends",
+        "<backend>__<tool>",
+        "Tokens are injected server-side",
+        "every call is audited",
+        "Never read token files",
+    ] {
+        assert!(
+            instructions.contains(phrase),
+            "instructions missing {phrase:?}: {instructions}"
+        );
+    }
+
+    let defs = KeywardServer::meta_tool_defs();
+    let desc = |name: &str| {
+        defs.iter()
+            .find(|t| t.name == name)
+            .and_then(|t| t.description.as_deref())
+            .unwrap_or("")
+            .to_string()
+    };
+    assert!(desc("keyward_whoami").contains("Use first when you need a key, backend, or connector"));
+    assert!(desc("keyward_backends").contains("before calling a proxied tool"));
+    assert!(desc("help").contains("when to use keyward"));
+
+    assert!(HELP.contains("## When to use"));
+    assert!(HELP.contains("WHENEVER a task needs another backend"));
+    assert!(HELP.contains("never read token files"));
+}
+
+#[tokio::test]
+async fn proxied_tool_description_notes_keyward_proxy() {
+    let fx = fixture().await;
+    let tools = fx.server.list_tools_for("default").await;
+    let echo = tools
+        .iter()
+        .find(|t| t.name == "mock__echo")
+        .expect("mock__echo listed");
+    let desc = echo.description.as_deref().unwrap_or("");
+    assert!(desc.contains("[mock] echo"), "{desc}");
+    assert!(
+        desc.contains("Proxied through keyward (token injected server-side)."),
+        "{desc}"
+    );
 }
 
 #[tokio::test]

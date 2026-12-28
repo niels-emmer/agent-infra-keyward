@@ -1,5 +1,13 @@
 # Decision log — keyward
 
+## 2026-12-28 — agent usage contract (three layers)
+
+- **Problem:** an agent only calls keyward if it knows *when* to — a connected MCP server is inert unless the model is told to ask keyward before searching for secrets or asking the user.
+- **Layer 1 — MCP `instructions` + tool descriptions (universal).** The server `instructions` (`with_instructions`), the `help` text (`## When to use`) and the meta tool descriptions carry the trigger phrases ("WHENEVER a task needs another backend, an API key, or a connector", "never read token files"); proxied `<backend>__<tool>` descriptions keep the backend's own description plus "Proxied through keyward (token injected server-side)". Every MCP client sees these on connect, with no install step. Rejected: relying on `help` alone (the agent must call it first).
+- **Layer 2 — `AGENT-USAGE.md` + INSTALL prompt (install-time always-on).** A repo-root block wrapped in `agent-infra:keyward:start`/`end` markers is copied into the host's global instructions (OpenCode `instructions` array, or `AGENTS.md`/`CLAUDE.md`), so the rule is present before the first tool call. Delimiters make re-install and offboarding idempotent. Rejected: editing the user's global config from the server (no write access, host-specific).
+- **Layer 3 — no cross-service coupling.** keyward does not know about claimd/atlas/signalhub/blackbox/browser-qa-mcp; the suite-level combined contract lives in the `agent-infra` repo. Each service owns its own block.
+- **Invariant:** the three surfaces (instructions, tool descriptions/help, `AGENT-USAGE.md`) must keep the same when-to-use triggers; a test asserts the key phrases.
+
 ## 2026-12-26 — initial design
 
 - **Scope:** fronts the four sibling suite MCP servers only (claimd, atlas, signalhub, blackbox); existing LAN MCPs stay direct (v1). *Updated 2026-12-27: browser-qa-mcp added as a fifth suite backend — see the entry below.* Backends are URL + token_file config; missing token file → skipped, fail-closed on call.

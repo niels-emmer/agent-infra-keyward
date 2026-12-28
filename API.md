@@ -48,6 +48,8 @@ curl -fsS "$BASE/mcp" -H "Authorization: Bearer $TOKEN" -H "$ACCEPT" -H 'Content
 
 ## Tools
 
+When to call these (the usage contract): [AGENT-USAGE.md](AGENT-USAGE.md) — also mirrored in the MCP server `instructions` and each tool description.
+
 ### Meta tools (always visible)
 - `help` — usage guide (`{"help": "..."}`).
 - `keyward_whoami` — `{principal, capabilities}`.
@@ -56,7 +58,7 @@ curl -fsS "$BASE/mcp" -H "Authorization: Bearer $TOKEN" -H "$ACCEPT" -H 'Content
 ### Aggregated tools (`<backend>__<tool>`)
 For each backend allowed by the principal's capabilities whose token file is present, keyward
 fetches `tools/list` (cached 60 s) and exposes `<backend>__<tool>` with the backend's
-`inputSchema` and description prefixed `[<backend>]`. Calling one proxies the call to the
+`inputSchema` and description prefixed `[<backend>]` and suffixed `Proxied through keyward (token injected server-side).`. Calling one proxies the call to the
 backend with its real bearer token; the result is returned unchanged (structuredContent +
 content). Only tools allowed by the principal's capabilities are listed; calls are re-checked.
 
