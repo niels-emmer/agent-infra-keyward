@@ -10,7 +10,7 @@ services:
       PORT: "8791"
       DB_PATH: "/data/keyward.db"
       KEYWARD_BACKENDS: >-
-        [{"name":"claimd","url":"http://${LAN_IP}:8789/mcp","token_file":"/run/secrets/claimd_token"},{"name":"atlas","url":"http://${LAN_IP}:8790/mcp","token_file":"/run/secrets/atlas_token"},{"name":"signalhub","url":"http://${LAN_IP}:8792/mcp","token_file":"/run/secrets/signalhub_token"},{"name":"blackbox","url":"http://${LAN_IP}:8793/mcp","token_file":"/run/secrets/blackbox_token"},{"name":"browser-qa-mcp","url":"http://${LAN_IP}:8794/mcp","token_file":"/run/secrets/browser-qa-mcp_token"}]
+        [{"name":"claimd","url":"http://${LAN_IP}:8789/mcp","token_file":"/run/secrets/claimd_token"},{"name":"atlas","url":"http://${LAN_IP}:8790/mcp","token_file":"/run/secrets/atlas_token"},{"name":"signalhub","url":"http://${LAN_IP}:8792/mcp","token_file":"/run/secrets/signalhub_token"},{"name":"blackbox","url":"http://${LAN_IP}:8793/mcp","token_file":"/run/secrets/blackbox_token"},{"name":"browser-qa-mcp","url":"http://${LAN_IP}:8794/mcp","token_file":"/run/secrets/browser-qa-mcp_token"},{"name":"shelf","url":"http://${LAN_IP}:8795/mcp","token_file":"/run/secrets/shelf_token"},{"name":"visor","url":"http://${LAN_IP}:8796/mcp","token_file":"/run/secrets/visor_token"},{"name":"seer","url":"http://${LAN_IP}:8797/mcp","token_file":"/run/secrets/seer_token"},{"name":"runner","url":"http://${LAN_IP}:8798/mcp","token_file":"/run/secrets/runner_token"}]
     ports:
       # LAN-only: bind exclusively to LAN_IP from .env (your host's LAN address), never 0.0.0.0.
       - "${LAN_IP:?set LAN_IP in .env}:${PORT:-8791}:8791"
